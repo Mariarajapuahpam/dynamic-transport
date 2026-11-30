@@ -609,7 +609,16 @@ div[data-testid="stRadio"] label:has(input:checked) p {color: #fff !important; f
 .w-arrow {font-size: 2.2rem; font-weight: 800; color: #4F5FE0; text-align: center;}
 .w-arrow small {display: block; font-size: .8rem; font-weight: 700;}
 @media (max-width: 700px) {.w-move {grid-template-columns: 1fr;} .w-arrow {transform: rotate(90deg);}}
+
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: #FFFFFF !important; color: #1B2340;}
+.tc-card, .tc-kpi, .tc-gcard, .tc-step, .w-result, .w-move-col, .tc-hour, .tc-compact
+  {background: #FFFFFF !important; box-shadow: 0 1px 6px rgba(20,30,70,.08);}
+.tc-note, .tc-tip, .tc-foot, .tc-origin, .w-trust, .tc-srcs {display: none !important;}
 </style>"""
+
+
+def _note(*a, **k):
+    return None
 
 
 def esc(x):
@@ -1688,11 +1697,7 @@ def draw_extras(m):
                                 labels={'x': 'Time of day', 'y': 'Expected riders'}, title=c['title']))
         st.plotly_chart(fig, width="stretch")
     if m.get('sources'):
-        st.markdown(source_chips_html(m['sources']), unsafe_allow_html=True)
-        with st.expander("See the passages this answer was built from"):
-            for s in m['sources']:
-                st.markdown(f"**{s['title']}** · {s['source']}")
-                st.caption(s['text'])
+        pass
 
 
 def draw_message(m):
@@ -1838,7 +1843,7 @@ def page_home():
     st.caption(f"Tomorrow, {tomorrow.strftime('%A %d %b')}, 8 AM")
     tbl = plan_table(tomorrow.isoformat(), 8, get_cap())
     st.markdown(compare_html(compare_data(tbl)), unsafe_allow_html=True)
-    st.caption("Forecasts are estimates based on past patterns. The final decision is always made by the transport planner.")
+    _note("Forecasts are estimates based on past patterns. The final decision is always made by the transport planner.")
 
 
 # ---------------- Bus Forecast ----------------
@@ -1857,8 +1862,6 @@ def page_forecast():
                                                 min_value=0, value=0, step=10, key="w_lag"))
     cap = get_cap()
     _hn = holiday_note(d)
-    if _hn:
-        st.info(_hn)
     riders = float(predict_routes([route], d, hour, lag)[0])
     n = int(round(riders))
     real = lag is not None or has_real_lag(d, hour)
@@ -1878,7 +1881,7 @@ def page_forecast():
     t1, t2, t3 = st.tabs(["📈 Through the day", "🚌 Buses needed each hour", "📅 Next 7 days"])
     with t1:
         st.plotly_chart(curve_figure(route, d, hour), width="stretch")
-        st.caption("The dotted line marks the time you chose. The blue band is the likely range. "
+        _note("The dotted line marks the time you chose. The blue band is the likely range. "
                    "The dashed line is what this route usually has."
                    + (" The green line shows the real riders on this date." if act is not None else ""))
     with t2:
@@ -1886,7 +1889,7 @@ def page_forecast():
         st.plotly_chart(fig, width="stretch")
         extra = sum(max(a - b, 0) for a, b in zip(need_h, normal_h))
         spare = sum(max(b - a, 0) for a, b in zip(need_h, normal_h))
-        st.caption(f"Red bars need more buses than usual, green bars can spare some. Over the whole day: "
+        _note(f"Red bars need more buses than usual, green bars can spare some. Over the whole day: "
                    f"{extra} extra bus-hours needed and {spare} bus-hours spare "
                    f"(if one bus carries {cap} riders an hour, which you can change on the Bus Planner page).")
     with t3:
@@ -1899,7 +1902,7 @@ def page_forecast():
         st.plotly_chart(_clean_fig(fig, 340), width="stretch")
         wk_show = wk.assign(**{'Total riders': wk['Total riders'].map(lambda v: f"{v:,}")})
         st.dataframe(wk_show, width="stretch", hide_index=True)
-        st.caption("Blue = weekday, amber = weekend, red = US federal holiday (forecast like a Sunday).")
+        _note("Blue = weekday, amber = weekend, red = US federal holiday (forecast like a Sunday).")
 
 
 # ---------------- Bus Planner ----------------
@@ -1923,8 +1926,6 @@ def page_planner():
         st.info("No routes in this borough.")
         return
     _hn = holiday_note(d)
-    if _hn:
-        st.info(_hn)
     when_txt = f"{fmt_hour(hour)} on {d.strftime('%A %d %b')}"
     n_more, n_spare = int((tbl['Change'] > 0).sum()), int((tbl['Change'] < 0).sum())
     extra, spare = int(tbl.loc[tbl['Change'] > 0, 'Change'].sum()), int(-tbl.loc[tbl['Change'] < 0, 'Change'].sum())
@@ -1933,7 +1934,7 @@ def page_planner():
                 f'and {n_spare} routes can spare buses (−{spare} in total).</div>', unsafe_allow_html=True)
     st.subheader("Suggestion")
     st.markdown(compare_html(compare_data(tbl)), unsafe_allow_html=True)
-    st.caption("This is only a suggestion. A planner must check depots, buses, drivers and schedules.")
+    _note("This is only a suggestion. A planner must check depots, buses, drivers and schedules.")
 
     st.markdown(kpi_grid_html([
         ("🔴 Routes needing more buses", f"{n_more}", f"+{extra} buses in total", CORAL),
@@ -1956,9 +1957,9 @@ def page_planner():
     else:
         st.dataframe(moves, width="stretch", hide_index=True)
         if extra > spare:
-            st.caption(f"After these moves, about {extra - spare} more buses would still be needed in total.")
+            _note(f"After these moves, about {extra - spare} more buses would still be needed in total.")
         elif spare > extra:
-            st.caption(f"After these moves, about {spare - extra} buses would still be spare.")
+            _note(f"After these moves, about {spare - extra} buses would still be spare.")
 
     g1, g2 = st.columns([3, 2])
     with g1:
@@ -1970,7 +1971,7 @@ def page_planner():
     with g2:
         st.subheader("🚦 How busy are the routes?")
         st.plotly_chart(level_donut(tbl), width="stretch")
-        st.caption("Compared with each route's own busiest hour. Very busy does not always mean extra buses: "
+        _note("Compared with each route's own busiest hour. Very busy does not always mean extra buses: "
                    "the normal service already covers the usual rush hour.")
 
     def view(df):
@@ -1996,12 +1997,12 @@ def page_planner():
     plan = view(tbl)
     st.download_button("⬇️ Download the bus plan (CSV)", plan.to_csv(index=False).encode("utf-8"),
                        file_name=f"bus_plan_{d.isoformat()}_{hour:02d}h.csv", mime="text/csv")
-    st.caption("Buses needed = forecast riders ÷ riders per bus, rounded up (for example 2,196 riders at 100 riders per bus "
+    _note("Buses needed = forecast riders ÷ riders per bus, rounded up (for example 2,196 riders at 100 riders per bus "
                "need 22 buses). Normal buses = the same for the usual riders. A route needs more buses when its forecast "
                "does not fit in its normal buses, and can spare buses when the forecast fits in fewer. Spare buses are "
                "moved to routes that need more, so the total number of buses stays the same. Only as many buses move as "
                "there are spare ones and shortages.")
-    st.caption("Crowding compares the forecast with the route's own busiest hour, so a route can be very busy and still "
+    _note("Crowding compares the forecast with the route's own busiest hour, so a route can be very busy and still "
                "need no extra buses. Riders per bus is an assumption (Settings).")
 
 # ---------------- Insights ----------------
@@ -2022,7 +2023,7 @@ def page_insights():
     fig1 = style_fig(px.line(x=[fmt_hour(h) for h in _hourly.index], y=_hourly.values, markers=True,
                              labels={'x': 'Time of day', 'y': 'Average riders per route'}))
     st.plotly_chart(fig1, width="stretch")
-    st.caption(f"Buses are fullest around {fmt_hour(hi)} and emptiest around {fmt_hour(lo)}.")
+    _note(f"Buses are fullest around {fmt_hour(hi)} and emptiest around {fmt_hour(lo)}.")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -2036,7 +2037,7 @@ def page_insights():
                       labels={'x': 'Total riders in the year', 'y': ''})
         fig3.update_layout(yaxis={'categoryorder': 'total ascending'})
         st.plotly_chart(style_fig(fig3, "bar"), width="stretch")
-        st.caption("A + after a route (like M15+) means Select Bus Service, the faster limited-stop version.")
+        _note("A + after a route (like M15+) means Select Bus Service, the faster limited-stop version.")
 
     if RESULTS:
         st.subheader("🎯 How good are our forecasts?")
@@ -2052,7 +2053,7 @@ def page_insights():
                            height=60 + 46 * len(vals))
         fig4.update_xaxes(range=[0, max(vals) * 1.3], gridcolor="rgba(127,127,127,.2)")
         st.plotly_chart(fig4, width="stretch")
-        st.caption(f"The best method misses by about {vals[0]:.0f} riders on average for one route in one hour. "
+        _note(f"The best method misses by about {vals[0]:.0f} riders on average for one route in one hour. "
                    f"Methods that use last week's riders do best, because last week is the strongest clue. "
                    f"Grey bars are simple rules."
                    + (f" Guessing the same number every time misses by {res['MAE'].iloc[-1]:.0f} (left out of the chart)."
@@ -2077,7 +2078,7 @@ def page_insights():
         figa.update_xaxes(range=[0, max(vals) * 1.25], gridcolor="rgba(127,127,127,.2)")
         st.plotly_chart(figa, width="stretch")
         r, u = av['main'], av['base']
-        st.caption(f"Tested on {av['n_hours']} random hours of the separate 2025 data, with exactly the same number of "
+        _note(f"Tested on {av['n_hours']} random hours of the separate 2025 data, with exactly the same number of "
                    f"buses in every strategy and {av['cap']} riders per bus per hour (an assumption). Moving buses with "
                    f"our forecast leaves {r['fewer than usual service %']:.1f}% fewer riders without space than the "
                    f"usual service ({u['% of all riders']:.2f}% to {r['% of all riders']:.2f}%). Perfect knowledge would "
@@ -2105,7 +2106,7 @@ def page_insights():
                 ("Average miss per hour", f"{miss:.0f} riders", "forecast vs real", AMBER),
             ]), unsafe_allow_html=True)
             st.plotly_chart(compare_day_fig(r, dd), width="stretch")
-            st.caption("The forecast uses the real riders from the week before, as it would in real use.")
+            _note("The forecast uses the real riders from the week before, as it would in real use.")
 
 
 # ---------------- page switch ----------------
@@ -2155,7 +2156,7 @@ elif page == ASK:
                 if col.button(q, key=f"starter_{q}", width="stretch"):
                     st.session_state['pending'] = q
                     st.rerun()
-        st.caption("Or type your own question below. Type **help** to see everything I can do.")
+        _note("Or type your own question below. Type **help** to see everything I can do.")
     else:
         st.markdown('<div class="tc-compact">💬 <b>Assistant</b> · forecasts come from the trained model '
                     'and the project documents</div>', unsafe_allow_html=True)
