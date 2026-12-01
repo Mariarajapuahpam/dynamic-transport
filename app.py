@@ -134,6 +134,8 @@ def build_lookups():
 
 
 USUAL_TABLE, PEAK, USUAL_ARR = build_lookups()
+NO_SERVICE_ROUTES = {r for r, i in ROUTE_POS.items() if float(USUAL_ARR[:, :, i].mean()) < 0.5}
+PICK_ROUTES = [r for r in ROUTES if r not in NO_SERVICE_ROUTES] or list(ROUTES)
 
 
 def _nth_weekday(year, month, weekday, n):
@@ -460,14 +462,16 @@ def route_table(day_iso, hour, cap, margin=0.0):
     normal = np.ceil(np.round(usual) / max(cap, 1)).astype(int)
     need = np.ceil(np.round(pred * (1 + margin)) / max(cap, 1)).astype(int)
     need = np.where(normal > 0, np.maximum(need, 1), need)          # a route that runs keeps at least 1 bus
-    return pd.DataFrame({
+    out = pd.DataFrame({
         'Route': ROUTES, 'Borough': [borough(r) for r in ROUTES],
         'riders': pred, 'Expected riders': np.round(pred).astype(int),
         'Usual riders': np.round(usual).astype(int), 'ratio': ratio, 'level': levels,
         'Level': [f"{LEVEL_EMOJI[l]} {l}" for l in levels],
         'Normal buses': normal, 'Buses needed': need, 'Change': need - normal,
         'avg': [ROUTE_AVG.get(r, 0.0) for r in ROUTES],
-    }).sort_values('riders', ascending=False).reset_index(drop=True)
+    })
+    out = out[~out['Route'].isin(NO_SERVICE_ROUTES)]
+    return out.sort_values('riders', ascending=False).reset_index(drop=True)
 
 
 def build_moves(tbl, limit=12):
@@ -1798,8 +1802,15 @@ def badge_plain(level):
 
 def result_html(route, d, hour, n, lo, hi, level, ratio, need, normal, usual, tip, trust):
     col = LEVEL_COLOR[level]
+    no_service = (n == 0 and usual <= 0)
+    badge_part = badge_plain(level)
+    gauge_part = simple_gauge_html(ratio, level)
+    if no_service:
+        col = '#9AA3B5'
+        badge_part = '<span class="tc-badge" style="background:#9AA3B5">No service</span>'
+        gauge_part = ''
     if n == 0 and usual <= 0:
-        advice = "👉 No riders are expected. This route may not run at this hour."
+        advice = "🚫 No service: this route normally does not run at this hour, so no riders are expected."
     elif need > normal:
         advice = f"👉 Add {bus_word(need - normal)} to the usual service (about {need} needed in total)."
     elif need < normal:
@@ -1813,9 +1824,9 @@ def result_html(route, d, hour, n, lo, hi, level, ratio, need, normal, usual, ti
     rng = (f'<div class="w-range">Likely range: about {lo:,} to {hi:,} riders.</div>' if n > 0 else '')
     return (f'<div class="w-result" style="border-left-color:{col}">'
             f'<div class="w-res-top"><div><div class="w-route">Route {esc(route)}</div>'
-            f'<div class="w-when">{esc(d.strftime("%A, %d %b %Y"))} · {esc(fmt_hour(hour))}</div></div>{badge_plain(level)}</div>'
+            f'<div class="w-when">{esc(d.strftime("%A, %d %b %Y"))} · {esc(fmt_hour(hour))}</div></div>{badge_part}</div>'
             f'<div class="w-big" style="color:{col}">{n:,}<span>{"rider" if n == 1 else "riders"} expected</span></div>'
-            f'{rng}<div class="w-advice">{esc(advice)}</div>{usual_line}{simple_gauge_html(ratio, level)}'
+            f'{rng}<div class="w-advice">{esc(advice)}</div>{usual_line}{gauge_part}'
             f'{tip_html}{trust_html}</div>')
 
 
@@ -1851,8 +1862,8 @@ def page_forecast():
     st.markdown(pagehead_html("🔮 How busy will the bus be?",
                               "Choose a route, a date and a time. We show what to expect."), unsafe_allow_html=True)
     with st.container(border=True):
-        route = st.selectbox("🚌 Bus route", ROUTES, key="w_route",
-                             index=ROUTES.index(TOP_ROUTE) if TOP_ROUTE in ROUTES else 0)
+        route = st.selectbox("🚌 Bus route", PICK_ROUTES, key="w_route",
+                             index=PICK_ROUTES.index(TOP_ROUTE) if TOP_ROUTE in PICK_ROUTES else 0)
         d, hour = when_bar("fc")
         lag = None
         if HAS_LAG:
@@ -2091,7 +2102,7 @@ def page_insights():
         if 'chk_date' not in st.session_state:
             st.session_state['chk_date'] = min(max(date(2025, 2, 12), start), end)
         k1, k2 = st.columns(2)
-        r = k1.selectbox("Route", ROUTES, key="chk_route", index=ROUTES.index(TOP_ROUTE) if TOP_ROUTE in ROUTES else 0)
+        r = k1.selectbox("Route", PICK_ROUTES, key="chk_route", index=PICK_ROUTES.index(TOP_ROUTE) if TOP_ROUTE in PICK_ROUTES else 0)
         dd = k2.date_input("Date (saved real data)", min_value=start, max_value=end, key="chk_date")
         act = actual_day(r, dd)
         if act is None:
