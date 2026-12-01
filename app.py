@@ -16,7 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 PROJECT_TITLE = "Dynamic public transport demand forecasting and resource allocation using machine learning"
 
-st.set_page_config(page_title="DYNAMIC PUBLIC TRANSPORT DEMAND FORECASTING", page_icon="🚌", layout="wide",
+st.set_page_config(page_title="Dynamic Public Transport Demand Forecasting", page_icon="🚌", layout="wide",
                    initial_sidebar_state="collapsed")
 
 # Shown at once, so the person sees a message (not a blank spinner) while the models load on a slow server.
@@ -2135,12 +2135,12 @@ def page_insights():
 _boot.empty()
 inject_css()
 st.markdown(
-    '<div style="text-align:center;margin:4px 0 14px 0">'
-    '<div class="tc-brand-logo" style="margin:0 auto 10px auto">🚌</div>'
-    f'<div style="font-size:clamp(.92rem,2.5vw,1.55rem);font-weight:800;letter-spacing:.05em;line-height:1.4;'
-    f'text-transform:uppercase;color:#0B4F5C;max-width:900px;margin:0 auto;text-wrap:balance">{esc(PROJECT_TITLE)}</div>'
-    '<div style="width:90px;height:4px;border-radius:4px;margin:12px auto 0 auto;'
-    'background:linear-gradient(90deg,#0E9A8A,#1E8FD5)"></div></div>', unsafe_allow_html=True)
+    '<div style="display:flex;align-items:center;gap:14px;margin:4px 0 6px 0">'
+    '<div class="tc-brand-logo" style="flex:0 0 44px;width:44px;height:44px">🚌</div>'
+    f'<div style="font-size:clamp(1rem,2.4vw,1.6rem);font-weight:800;line-height:1.3;'
+    f'text-transform:capitalize;color:#0B4F5C">{esc(PROJECT_TITLE)}</div></div>'
+    '<div style="width:90px;height:4px;border-radius:4px;margin:0 0 14px 0;'
+    'background:linear-gradient(90deg,#0E9A8A,#1E8FD5)"></div>', unsafe_allow_html=True)
 if 'page' not in st.session_state:
     st.session_state['page'] = HOME
 page = st.radio("Menu", PAGES, horizontal=True, key="page", label_visibility="collapsed")
