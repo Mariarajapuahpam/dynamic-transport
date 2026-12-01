@@ -16,7 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 PROJECT_TITLE = "Dynamic public transport demand forecasting and resource allocation using machine learning"
 
-st.set_page_config(page_title="Bus Demand Planner", page_icon="🚌", layout="wide",
+st.set_page_config(page_title="Dynamic public transport demand forecasting", page_icon="🚌", layout="wide",
                    initial_sidebar_state="collapsed")
 
 # Shown at once, so the person sees a message (not a blank spinner) while the models load on a slow server.
@@ -618,6 +618,18 @@ div[data-testid="stRadio"] label:has(input:checked) p {color: #fff !important; f
 .tc-card, .tc-kpi, .tc-gcard, .tc-step, .w-result, .w-move-col, .tc-hour, .tc-compact
   {background: #FFFFFF !important; box-shadow: 0 1px 6px rgba(20,30,70,.08);}
 .tc-note, .tc-tip, .tc-foot, .tc-origin, .w-trust, .tc-srcs {display: none !important;}
+
+:root {color-scheme: light;}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp label, .stApp li,
+.stApp [data-testid="stMarkdownContainer"] p, .stApp [data-testid="stWidgetLabel"] p,
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stExpander"] summary,
+.stApp [data-baseweb="tab"] p, .stApp [data-testid="stMetricValue"], .stApp [data-testid="stMetricLabel"] {color: #1B2340 !important;}
+.stApp [data-baseweb="select"] > div, .stApp input, .stApp textarea, .stApp [data-baseweb="input"] {background: #FFFFFF !important; color: #1B2340 !important;}
+.stApp [data-baseweb="popover"] *, .stApp ul[role="listbox"] * {background-color: #FFFFFF; color: #1B2340;}
+.stApp .tc-hero, .stApp .tc-hero *, .stApp .tc-pagehead, .stApp .tc-pagehead *, .stApp .tc-badge, .stApp .tc-step-n,
+.stApp button[kind="primary"] p, .stApp div[data-testid="stRadio"] label:has(input:checked) p {color: #FFFFFF !important;}
+.stApp .tc-pill {color: #1B2340 !important;}
+[data-testid="stChatMessage"] {background: #F4F8F8 !important;}
 </style>"""
 
 
@@ -1315,7 +1327,7 @@ def _answer(prompt):
 
     if not (route or unknown) and len(t.split()) <= 4:
         if re.match(r'^(hi+|hello+|hey+|hai|vanakkam|good (morning|afternoon|evening)|start)\b', t):
-            return reply("Hi! 👋 I'm **Bus Demand Planner**. Ask me how busy a New York bus route will be, or ask about the "
+            return reply("Hi! 👋 I'm the assistant for this project. Ask me how busy a New York bus route will be, or ask about the "
                          "project. Tap a suggestion below, or type **help** to see what I can do.",
                          suggestions=STARTERS)
         if re.match(r'^(thanks|thank you|thx|nandri|ok|okay|great|nice)\b', t):
@@ -1398,7 +1410,7 @@ def build_knowledge():
                       'source': 'Project documents', 'cat': cat})
 
     card("Project overview",
-         "Bus Demand Planner forecasts how many riders a New York City bus route will have in a given hour, for a given "
+         "This project forecasts how many riders a New York City bus route will have in a given hour, for a given "
          "date. Planners can use it to see when routes are busy or quiet and where buses might be moved. The "
          "forecasting model is trained on one MTA dataset and tested on a second, separate MTA dataset.",
          "about purpose aim objective goal summary introduction what is transitai project")
@@ -1837,7 +1849,6 @@ def page_home():
         "Pick a bus route and a time. We tell you how many people will ride, and how many buses are needed.",
         pills=[f"{info['n_routes']} bus routes", "Hour-by-hour forecasts", "Built on official MTA data"]),
         unsafe_allow_html=True)
-    st.markdown(f'<div class="tc-compact">🎓 <b>Project:</b> {esc(PROJECT_TITLE)}</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
     c1.button("🔮 Check a bus route", type="primary", width="stretch", on_click=goto, args=(FORECAST,))
     c2.button("🚌 See which routes need buses", width="stretch", on_click=goto, args=(PLANNER,))
@@ -2125,7 +2136,7 @@ _boot.empty()
 inject_css()
 st.markdown(
     '<div class="tc-brand" style="margin-bottom:8px"><div class="tc-brand-logo">🚌</div><div>'
-    '<div class="tc-brand-name">Bus Demand Planner</div>'
+    f'<div class="tc-brand-name" style="font-size:.95rem;line-height:1.25">{esc(PROJECT_TITLE)}</div>'
     '<div class="tc-brand-tag">Know how busy your bus will be</div></div></div>', unsafe_allow_html=True)
 if 'page' not in st.session_state:
     st.session_state['page'] = HOME
