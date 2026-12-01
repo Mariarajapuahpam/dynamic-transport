@@ -16,7 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 PROJECT_TITLE = "Dynamic public transport demand forecasting and resource allocation using machine learning"
 
-st.set_page_config(page_title="Dynamic public transport demand forecasting", page_icon="🚌", layout="wide",
+st.set_page_config(page_title="DYNAMIC PUBLIC TRANSPORT DEMAND FORECASTING", page_icon="🚌", layout="wide",
                    initial_sidebar_state="collapsed")
 
 # Shown at once, so the person sees a message (not a blank spinner) while the models load on a slow server.
@@ -2136,7 +2136,7 @@ _boot.empty()
 inject_css()
 st.markdown(
     '<div class="tc-brand" style="margin-bottom:8px"><div class="tc-brand-logo">🚌</div><div>'
-    f'<div class="tc-brand-name" style="font-size:.95rem;line-height:1.25">{esc(PROJECT_TITLE)}</div>'
+    f'<div class="tc-brand-name" style="font-size:clamp(1.15rem,3.4vw,1.7rem);line-height:1.2;font-weight:800;text-transform:uppercase;letter-spacing:.01em">{esc(PROJECT_TITLE)}</div>'
     '<div class="tc-brand-tag">Know how busy your bus will be</div></div></div>', unsafe_allow_html=True)
 if 'page' not in st.session_state:
     st.session_state['page'] = HOME
