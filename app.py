@@ -637,6 +637,11 @@ def _note(*a, **k):
     return None
 
 
+def _cap(text):
+    """A short visible explanation under a chart or table (the older _note() stays hidden)."""
+    st.caption(text)
+
+
 def esc(x):
     return _html.escape(str(x))
 
@@ -897,7 +902,8 @@ def change_bar_fig(tbl, n=8):
                            marker_color=[CORAL if c > 0 else TEAL for c in t['Change']],
                            text=[f"{int(c):+d}" for c in t['Change']], textposition="outside"))
     lim = max(float(t['Change'].abs().max()), 1) * 1.3
-    fig.update_xaxes(range=[-lim, lim], title="Buses to add (+) or spare (-)", gridcolor="rgba(127,127,127,.2)",
+    fig.update_xaxes(range=[-lim, lim], dtick=(1 if lim <= 10 else None), title="Buses to add (+) or spare (-)",
+                     gridcolor="rgba(127,127,127,.2)",
                      zeroline=True, zerolinecolor="rgba(127,127,127,.6)")
     return _clean_fig(fig, max(260, 30 * len(t) + 80))
 
@@ -1880,10 +1886,13 @@ def page_forecast():
         if HAS_LAG:
             with st.expander("Optional: I know how many riders this route had last week"):
                 if st.checkbox("Use last week's number", key="w_know"):
-                    lag = float(st.number_input("Riders last week (same route, same hour)",
-                                                min_value=0, value=0, step=10, key="w_lag"))
+                    last_wk = st.number_input("Riders last week (same route, same hour)", min_value=0, value=None,
+                                              step=10, placeholder="Type the number", key="w_lag")
+                    lag = float(last_wk) if last_wk is not None else None      # empty box = not known
     cap = get_cap()
     _hn = holiday_note(d)
+    if _hn:
+        st.info(_hn)
     riders = float(predict_routes([route], d, hour, lag)[0])
     n = int(round(riders))
     real = lag is not None or has_real_lag(d, hour)
@@ -1948,6 +1957,8 @@ def page_planner():
         st.info("No routes in this borough.")
         return
     _hn = holiday_note(d)
+    if _hn:
+        st.info(_hn)
     when_txt = f"{fmt_hour(hour)} on {d.strftime('%A %d %b')}"
     n_more, n_spare = int((tbl['Change'] > 0).sum()), int((tbl['Change'] < 0).sum())
     extra, spare = int(tbl.loc[tbl['Change'] > 0, 'Change'].sum()), int(-tbl.loc[tbl['Change'] < 0, 'Change'].sum())
@@ -1991,14 +2002,18 @@ def page_planner():
         else:
             st.info("Every route can keep its normal service.")
     with g2:
-        st.subheader("🚦 How busy are the routes?")
+        st.subheader("🚦 Demand level at this hour")
         st.plotly_chart(level_donut(tbl), width="stretch")
-        _note("Compared with each route's own busiest hour. Very busy does not always mean extra buses: "
-                   "the normal service already covers the usual rush hour.")
+        _cap("Each route is compared with its own busiest hour. At rush hour most routes are close to their own peak, "
+             "so most show as very busy. Only routes that carried riders in the training year are counted.")
 
     def view(df):
-        out = df.assign(Crowding=df['level'].map(plain_status))[
-            ['Route', 'Borough', 'Expected riders', 'Usual riders', 'Normal buses', 'Buses needed', 'Change', 'Crowding']]
+        usual = df['Usual riders'].astype(float).values
+        pct = np.where(usual > 0, (df['riders'].astype(float).values / np.where(usual > 0, usual, 1) - 1) * 100, np.nan)
+        vs_usual = ["–" if np.isnan(p) else f"{p:+.0f}%" for p in pct]
+        out = df.assign(**{'Demand level (vs own peak)': df['level'].map(plain_status), 'vs usual': vs_usual})[
+            ['Route', 'Borough', 'Expected riders', 'Usual riders', 'Normal buses', 'Buses needed', 'Change',
+             'Demand level (vs own peak)', 'vs usual']]
         return out.rename(columns={'Expected riders': 'Riders expected', 'Usual riders': 'Normally at this hour'})
 
     t1, t2, t3 = st.tabs(["🔴 Need more buses", "🟢 Can spare buses", "📋 All routes"])
@@ -2019,13 +2034,11 @@ def page_planner():
     plan = view(tbl)
     st.download_button("⬇️ Download the bus plan (CSV)", plan.to_csv(index=False).encode("utf-8"),
                        file_name=f"bus_plan_{d.isoformat()}_{hour:02d}h.csv", mime="text/csv")
-    _note("Buses needed = forecast riders ÷ riders per bus, rounded up (for example 2,196 riders at 100 riders per bus "
-               "need 22 buses). Normal buses = the same for the usual riders. A route needs more buses when its forecast "
-               "does not fit in its normal buses, and can spare buses when the forecast fits in fewer. Spare buses are "
-               "moved to routes that need more, so the total number of buses stays the same. Only as many buses move as "
-               "there are spare ones and shortages.")
-    _note("Crowding compares the forecast with the route's own busiest hour, so a route can be very busy and still "
-               "need no extra buses. Riders per bus is an assumption (Settings).")
+    _cap("Buses needed = forecast riders ÷ riders per bus, rounded up (for example 2,196 riders at 100 per bus need "
+         "22 buses). Because of this rounding, a difference of only a few riders can change a route by 1 bus.")
+    _cap("Demand level compares the forecast with the route's own busiest hour, and 'vs usual' compares it with the "
+         "usual riders at this hour. A route can be very busy and still need no extra buses. Riders per bus is an "
+         "assumption (Settings).")
 
 # ---------------- Insights ----------------
 def page_insights():
