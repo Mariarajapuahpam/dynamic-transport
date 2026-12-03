@@ -2008,12 +2008,9 @@ def page_planner():
              "so most show as very busy. Only routes that carried riders in the training year are counted.")
 
     def view(df):
-        usual = df['Usual riders'].astype(float).values
-        pct = np.where(usual > 0, (df['riders'].astype(float).values / np.where(usual > 0, usual, 1) - 1) * 100, np.nan)
-        vs_usual = ["–" if np.isnan(p) else f"{p:+.0f}%" for p in pct]
-        out = df.assign(**{'Demand level (vs own peak)': df['level'].map(plain_status), 'vs usual': vs_usual})[
+        out = df.assign(**{'Demand level (vs own peak)': df['level'].map(plain_status)})[
             ['Route', 'Borough', 'Expected riders', 'Usual riders', 'Normal buses', 'Buses needed', 'Change',
-             'Demand level (vs own peak)', 'vs usual']]
+             'Demand level (vs own peak)']]
         return out.rename(columns={'Expected riders': 'Riders expected', 'Usual riders': 'Normally at this hour'})
 
     t1, t2, t3 = st.tabs(["🔴 Need more buses", "🟢 Can spare buses", "📋 All routes"])
@@ -2036,9 +2033,8 @@ def page_planner():
                        file_name=f"bus_plan_{d.isoformat()}_{hour:02d}h.csv", mime="text/csv")
     _cap("Buses needed = forecast riders ÷ riders per bus, rounded up (for example 2,196 riders at 100 per bus need "
          "22 buses). Because of this rounding, a difference of only a few riders can change a route by 1 bus.")
-    _cap("Demand level compares the forecast with the route's own busiest hour, and 'vs usual' compares it with the "
-         "usual riders at this hour. A route can be very busy and still need no extra buses. Riders per bus is an "
-         "assumption (Settings).")
+    _cap("Demand level compares the forecast with the route's own busiest hour, so a route can be very busy and still "
+         "need no extra buses. Riders per bus is an assumption (Settings).")
 
 # ---------------- Insights ----------------
 def page_insights():
